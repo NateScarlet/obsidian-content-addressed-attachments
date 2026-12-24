@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFile, MarkdownView } from "obsidian";
+import { Notice, Plugin, TFile, MarkdownView, Menu } from "obsidian";
 import MainPluginSettingTab from "./ui/MainPluginSettingTab";
 import { MigrationManager } from "./MigrationManager";
 import defineLocales from "./utils/defineLocales";
@@ -61,6 +61,10 @@ import type { ScriptLoader } from "./preprocess/types";
 import createScriptLoaderOptions from "./preprocess/createScriptLoaderOptions";
 import CoalescedNotice from "./utils/CoalescedNotice";
 import PageLinkPatcher from "./PageLinkPatcher";
+import ImageContextMenu from "./ImageContextMenu";
+import createImageMenuActions from "./commands/createImageMenuActions";
+import rasterizeImageToPng from "./utils/rasterizeImageToPng";
+import fetchResourceBlob from "./utils/fetchResourceBlob";
 
 /** 页面补丁失败提示的合并窗口（毫秒） */
 const PATCH_FAILURE_NOTICE_WINDOW_MS = 500;
@@ -270,6 +274,60 @@ export default class ContentAddressedAttachmentPlugin extends Plugin {
 				}),
 			)
 			.start();
+		// Menu.forEvent 自 Obsidian 1.6.0 起提供；更低版本保留原生图片菜单
+		// eslint-disable-next-line obsidianmd/no-unsupported-api -- 先做运行时检测，避免低于声明最低版本的实例报错
+		if (typeof Menu.forEvent === "function") {
+			// 图片右键菜单：与原生菜单共用同一实例，在显示前补入复制图片、锁定/解锁与复制来源链接
+			this.stack
+				.use(
+					new ImageContextMenu({
+						document: activeDocument,
+						pluginName: this.manifest.name,
+						// eslint-disable-next-line obsidianmd/no-unsupported-api -- 已在上方检测 Menu.forEvent 可用
+						menuForEvent: (event) => Menu.forEvent(event),
+						getActiveNoteContainer: () =>
+							this.app.workspace.getActiveViewOfType(MarkdownView)
+								?.containerEl ?? null,
+						actions: createImageMenuActions({
+							getActiveFile: () =>
+								this.app.workspace.getActiveFile(),
+							readNote: async (file) => {
+								const view =
+									this.app.workspace.getActiveViewOfType(
+										MarkdownView,
+									);
+								if (view?.file?.path === file.path) {
+									await view.save();
+								}
+								return await this.app.vault.read(file);
+							},
+							readBinary: (path) =>
+								this.app.vault.adapter.readBinary(path),
+							fetchResourceBlob,
+							lockManager: this.lockManager,
+							resolveURL: (rawURL) =>
+								this.urlResolver.resolveURL(rawURL),
+							rasterizeToPng: (blob) =>
+								rasterizeImageToPng(blob, {
+									createImageBitmap: (source) =>
+										createImageBitmap(source),
+									createCanvas: (width, height) =>
+										new OffscreenCanvas(width, height),
+								}),
+							writePng: async (png) => {
+								await navigator.clipboard.write([
+									new ClipboardItem({ "image/png": png }),
+								]);
+							},
+							copyText: async (text) => {
+								await navigator.clipboard.writeText(text);
+							},
+						}),
+						onError: showError,
+					}),
+				)
+				.start();
+		}
 
 		this.registerEditorExtension(
 			createIPFSLinkClickExtension(this.urlResolver),

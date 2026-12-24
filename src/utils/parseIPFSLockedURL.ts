@@ -21,6 +21,8 @@ export default function parseIPFSLockedURL(rawURL: string) {
 			return {
 				cid,
 				sourceURL,
+				/** 逗号后记录的原始源站 URL 文本，保留查询参数等书写形式 */
+				rawSourceURL: rawSourceURL,
 				get filename() {
 					return basename(sourceURL.pathname);
 				},
