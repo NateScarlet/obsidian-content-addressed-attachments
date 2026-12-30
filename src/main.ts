@@ -3,6 +3,7 @@ import MainPluginSettingTab from "./ui/MainPluginSettingTab";
 import { MigrationManager } from "./MigrationManager";
 import defineLocales from "./utils/defineLocales";
 import { URLResolver } from "./URLResolver";
+import installPublicApi from "./installPublicApi";
 import {
 	getDefaultSettings,
 	getDownloadDirs,
@@ -225,6 +226,13 @@ export default class ContentAddressedAttachmentPlugin extends Plugin {
 				this.encryptionService,
 				readSecret,
 			),
+		);
+		// 公开接缝随实例挂载，卸载时按槽位归属清理（热重载不误删新实例挂载）
+		this.stack.use(
+			installPublicApi({
+				target: window,
+				resolveURL: (rawURL) => this.urlResolver.resolveURL(rawURL),
+			}),
 		);
 
 		this.registerResolveCLIHandler();

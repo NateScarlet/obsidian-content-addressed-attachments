@@ -2,13 +2,8 @@
 import { pathToFileURL } from "node:url";
 import type { CliHandler } from "obsidian";
 import type { ResolveURLResult } from "#src/URLResolver";
-
-/** CLI 仅接受这两种前缀，其余（http(s)、vault 相对路径等）在进入解析前拒绝 */
-const SUPPORTED_PREFIXES = ["ipfs://", "internal.ipfs-locked:"] as const;
-
-export function isSupportedCLIURL(rawURL: string): boolean {
-	return SUPPORTED_PREFIXES.some((prefix) => rawURL.startsWith(prefix));
-}
+import isSupportedAttachmentURL from "#src/utils/isSupportedAttachmentURL";
+import assertNotErrorPlaceholder from "#src/utils/assertNotErrorPlaceholder";
 
 export interface CLIResolveResult {
 	url: string;
@@ -43,7 +38,7 @@ export async function resolveCLIURL(
 	deps: CLIResolveDeps,
 	rawURL: string,
 ): Promise<CLIResolveResult> {
-	if (!isSupportedCLIURL(rawURL)) {
+	if (!isSupportedAttachmentURL(rawURL)) {
 		throw new Error(
 			`Unsupported URL for CLI: ${rawURL}. Only ipfs:// and internal.ipfs-locked: URLs are supported.`,
 		);
@@ -52,13 +47,8 @@ export async function resolveCLIURL(
 	if (!resolved) {
 		throw new Error(`Attachment not found for ${rawURL}`);
 	}
-	// resolveURL 成功时只返回 blob:/getResourcePath()，data: 仅用于错误占位图。
 	// 占位图不是附件内容，不能当成解密结果输出（否则伪装成功且 CID 不符）
-	if (resolved.url.startsWith("data:")) {
-		throw new Error(
-			`resolveURL returned an error placeholder for ${rawURL}`,
-		);
-	}
+	assertNotErrorPlaceholder(resolved, rawURL);
 
 	// requestUrl 只支持 HTTP(S)，而这里的 url 是 blob:/app: 资源路径
 	const response = await window.fetch(resolved.url);

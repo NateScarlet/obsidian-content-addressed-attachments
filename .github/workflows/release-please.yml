@@ -49,7 +49,11 @@ jobs:
             - name: Rebuild plugin with updated index
               if: ${{needs.release-please.outputs.release_created}}
               run: |
-                  pnpm run build:esbuild production
+                  pnpm run build:vite
+            - name: Build public API types package
+              if: ${{needs.release-please.outputs.release_created}}
+              run: |
+                  node scripts/build-api-types-package.mjs ${{ needs.release-please.outputs.tag_name }}
             - name: Stage preprocess release assets with prefix
               if: ${{needs.release-please.outputs.release_created}}
               run: |
@@ -69,4 +73,6 @@ jobs:
                       main.js
                       manifest.json
                       styles.css
+                      types/content-addressed-attachments-api.d.ts
+                      dist/api-types/*.tgz
                       dist/preprocess-scripts/release/*
