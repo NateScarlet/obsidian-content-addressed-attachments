@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.18](https://github.com/NateScarlet/obsidian-content-addressed-attachments/compare/0.1.17...0.1.18) (2026-12-31)
+
+
+### Features
+
+* add remote image context menu actions ([75cc5c7](https://github.com/NateScarlet/obsidian-content-addressed-attachments/commit/75cc5c7e6eaf45762f981fa0d9df1b6822b8e675)), refs [#64](https://github.com/NateScarlet/obsidian-content-addressed-attachments/issues/64)
+* expose public attachment resolver API and type declarations ([eef9222](https://github.com/NateScarlet/obsidian-content-addressed-attachments/commit/eef922207a9359d6d4b328abe49a449027f7ae86)), refs [#65](https://github.com/NateScarlet/obsidian-content-addressed-attachments/issues/65)
+* publish typed helper package for public API lookup ([af23608](https://github.com/NateScarlet/obsidian-content-addressed-attachments/commit/af23608a5a017d49af910eb59e4d00dc3dcc6d87)), refs [#66](https://github.com/NateScarlet/obsidian-content-addressed-attachments/issues/66)
+* ship single API package with runtime helper and types ([8a23d72](https://github.com/NateScarlet/obsidian-content-addressed-attachments/commit/8a23d72a701ae039af80deae5af2a95f561fef1c))
+
+
+### Bug Fixes
+
+* should download locked links through the shared remote source seam ([41f0884](https://github.com/NateScarlet/obsidian-content-addressed-attachments/commit/41f0884d50f56f8a4d05d7ccd85704a60df1a6e7)), refs [#59](https://github.com/NateScarlet/obsidian-content-addressed-attachments/issues/59)
+
 ## [0.1.17](https://github.com/NateScarlet/obsidian-content-addressed-attachments/compare/0.1.16...0.1.17) (2026-11-17)
 
 
