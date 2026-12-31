@@ -9,27 +9,8 @@ import {
 	writeTarball,
 } from "./package-build-utils.mjs";
 
-const PACKAGE_NAME = "content-addressed-attachments-api-client";
+const PACKAGE_NAME = "content-addressed-attachments-api";
 const CLIENT_DIR = join(ROOT, "api-client");
-const BASE_DECLARATION = join(
-	ROOT,
-	"types",
-	"content-addressed-attachments-api.d.ts",
-);
-
-const CLIENT_DECLARATION =
-	`
-export declare const PUBLIC_API_SYMBOL: unique symbol;
-export declare function getContentAddressedAttachmentsApi(
-  target?: Window,
-): ContentAddressedAttachmentsApi | undefined;
-
-declare global {
-  interface Window {
-    [PUBLIC_API_SYMBOL]?: ContentAddressedAttachmentsApi;
-  }
-}
-`.trimStart() + String.fromCharCode(10);
 
 /** @param {{ version: string, outDir?: string }} options */
 export function buildApiClientPackage({
@@ -41,7 +22,7 @@ export function buildApiClientPackage({
 		name: PACKAGE_NAME,
 		version,
 		description:
-			"Typed helper to access the Content-Addressed Attachments public API",
+			"Public API and typed helper for Content-Addressed Attachments",
 		license: readManifestLicense(),
 		type: "module",
 		main: "./index.cjs",
@@ -56,8 +37,6 @@ export function buildApiClientPackage({
 		},
 		files: ["index.mjs", "index.cjs", "index.d.ts"],
 	};
-	const declaration =
-		readFileSync(BASE_DECLARATION, "utf8") + CLIENT_DECLARATION;
 	const tarballPath = writeTarball({
 		outDir,
 		packageName: PACKAGE_NAME,
@@ -77,13 +56,16 @@ export function buildApiClientPackage({
 				name: "package/index.cjs",
 				content: readFileSync(join(CLIENT_DIR, "index.cjs"), "utf8"),
 			},
-			{ name: "package/index.d.ts", content: declaration },
+			{
+				name: "package/index.d.ts",
+				content: readFileSync(join(CLIENT_DIR, "index.d.ts"), "utf8"),
+			},
 		],
 	});
 	return { tarballPath, packageJson };
 }
 
-if (isDirectInvocation(process.argv[1])) {
+if (isDirectInvocation(process.argv[1], import.meta.url)) {
 	const version = process.argv[2] || readManifestVersion();
 	const outDir = process.argv[3] ? resolve(process.argv[3]) : undefined;
 	const { tarballPath } = buildApiClientPackage({ version, outDir });

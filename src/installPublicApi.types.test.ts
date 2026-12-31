@@ -5,7 +5,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const DECLARATION = "types/content-addressed-attachments-api.d.ts";
+const DECLARATION = "api-client/index.d.ts";
 
 function compileVirtual(
 	virtualPath: string,
@@ -45,7 +45,7 @@ describe("独立类型声明", () => {
 				JSON.stringify("./installPublicApi") +
 				";",
 			"import type { ContentAddressedAttachmentsApi } from " +
-				JSON.stringify("../types/content-addressed-attachments-api") +
+				JSON.stringify("../api-client/index") +
 				";",
 			"const mounted = installPublicApi({ target: {}, resolveURL: async () => undefined });",
 			"export const api: ContentAddressedAttachmentsApi = mounted.api;",
@@ -71,16 +71,13 @@ describe("独立类型声明", () => {
 		expect(source).not.toContain(" from ");
 
 		const dir = mkdtempSync(join(tmpdir(), "caa-api-types-"));
-		copyFileSync(
-			DECLARATION,
-			join(dir, "content-addressed-attachments-api.d.ts"),
-		);
+		copyFileSync(DECLARATION, join(dir, "index.d.ts"));
 		const consumer = join(dir, "consumer.ts");
 		writeFileSync(
 			consumer,
 			[
 				"import type { ContentAddressedAttachmentsApi, ResolvedAttachment } from " +
-					JSON.stringify("./content-addressed-attachments-api") +
+					JSON.stringify("./index") +
 					";",
 				"declare const api: ContentAddressedAttachmentsApi;",
 				"export async function check(): Promise<ResolvedAttachment | undefined> {",

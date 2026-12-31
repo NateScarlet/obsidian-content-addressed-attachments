@@ -10,3 +10,17 @@ export interface ResolvedAttachment {
 export interface ContentAddressedAttachmentsApi {
 	resolveURL(rawURL: string): Promise<ResolvedAttachment | undefined>;
 }
+
+/** 与公开附件解析接缝一致的 symbol 键 */
+export declare const PUBLIC_API_SYMBOL: unique symbol;
+
+/** 取得当前挂载的公开 API；未加载或卸载后返回 undefined，不缓存引用 */
+export declare function getContentAddressedAttachmentsApi(
+	target?: Window,
+): ContentAddressedAttachmentsApi | undefined;
+
+declare global {
+	interface Window {
+		[PUBLIC_API_SYMBOL]?: ContentAddressedAttachmentsApi;
+	}
+}

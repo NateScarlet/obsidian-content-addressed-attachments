@@ -16,7 +16,7 @@ interface ApiClientModule {
 const SYMBOL_KEY =
 	"io.github.natescarlet.obsidian-content-addressed-attachments";
 
-describe("content-addressed-attachments-api-client", () => {
+describe("content-addressed-attachments-api", () => {
 	it("ESM 与 CJS 入口均导出正确的 symbol 与无缓存的获取函数", async () => {
 		const esmURL = pathToFileURL(
 			join(process.cwd(), "api-client", "index.mjs"),
@@ -86,16 +86,28 @@ describe("content-addressed-attachments-api-client", () => {
 			"package/index.d.ts",
 		]);
 		const pkg = JSON.parse(entries[0].content) as Record<string, unknown>;
-		expect(pkg.name).toBe("content-addressed-attachments-api-client");
+		expect(pkg.name).toBe("content-addressed-attachments-api");
 		expect(pkg.version).toBe("1.2.3");
 		expect(pkg).not.toHaveProperty("dependencies");
+		const declaration = entries[3].content;
+		expect(declaration).toContain("export interface ResolvedAttachment");
+		expect(declaration).toContain(
+			"export interface ContentAddressedAttachmentsApi",
+		);
+		expect(declaration).toContain(
+			"export declare const PUBLIC_API_SYMBOL: unique symbol;",
+		);
+		expect(declaration).toContain(
+			"export declare function getContentAddressedAttachmentsApi(",
+		);
+		expect(declaration).toContain("declare global {");
 
 		// 模拟把 tarball 解压进 node_modules 后 import type 与 window[PUBLIC_API_SYMBOL]
 		const projectDir = mkdtempSync(join(tmpdir(), "caa-client-consumer-"));
 		const pkgDir = join(
 			projectDir,
 			"node_modules",
-			"content-addressed-attachments-api-client",
+			"content-addressed-attachments-api",
 		);
 		mkdirSync(pkgDir, { recursive: true });
 		for (const entry of entries) {
@@ -110,10 +122,10 @@ describe("content-addressed-attachments-api-client", () => {
 			consumer,
 			[
 				"import { PUBLIC_API_SYMBOL, getContentAddressedAttachmentsApi } from " +
-					JSON.stringify("content-addressed-attachments-api-client") +
+					JSON.stringify("content-addressed-attachments-api") +
 					";",
 				"import type { ContentAddressedAttachmentsApi, ResolvedAttachment } from " +
-					JSON.stringify("content-addressed-attachments-api-client") +
+					JSON.stringify("content-addressed-attachments-api") +
 					";",
 				"const fromWindow: ContentAddressedAttachmentsApi | undefined = window[PUBLIC_API_SYMBOL];",
 				"const fromHelper: ContentAddressedAttachmentsApi | undefined = getContentAddressedAttachmentsApi();",
@@ -138,5 +150,49 @@ describe("content-addressed-attachments-api-client", () => {
 					ts.flattenDiagnosticMessageText(d.messageText, "; "),
 				),
 		).toEqual([]);
+
+		// 按包名从解压后的 node_modules 验证 exports 的 require/import 运行时入口
+		const esmConsumer = join(projectDir, "consumer.mjs");
+		writeFileSync(
+			esmConsumer,
+			'export * from "content-addressed-attachments-api";' +
+				String.fromCharCode(10),
+			"utf8",
+		);
+		// eslint-disable-next-line no-unsanitized/method -- 路径指向测试临时目录内的消费者
+		const loadedEsm = (await import(
+			pathToFileURL(esmConsumer).href
+		)) as ApiClientModule;
+		const loadedCjs = createRequire(join(projectDir, "consumer.cjs"))(
+			"content-addressed-attachments-api",
+		) as ApiClientModule;
+
+		for (const mod of [loadedEsm, loadedCjs]) {
+			expect(mod.PUBLIC_API_SYMBOL).toBe(Symbol.for(SYMBOL_KEY));
+			const target: Record<symbol, unknown> = {};
+			const api = { resolveURL: () => Promise.resolve(undefined) };
+			target[mod.PUBLIC_API_SYMBOL] = api;
+			expect(mod.getContentAddressedAttachmentsApi(target)).toBe(api);
+		}
 	}, 20000);
+
+	it("构建脚本 CLI 入口按调用者模块 URL 判定直接执行", async () => {
+		const utils = "../scripts/" + "package-build-utils.mjs";
+		// eslint-disable-next-line no-unsanitized/method -- 路径固定指向仓库内工具模块
+		const { isDirectInvocation } = (await import(utils)) as {
+			isDirectInvocation: (
+				entryPath: string,
+				moduleUrl: string,
+			) => boolean;
+		};
+		const entry = "scripts/build-api-client-package.mjs";
+		const expected = pathToFileURL(join(process.cwd(), entry)).href;
+		expect(isDirectInvocation(entry, expected)).toBe(true);
+		expect(
+			isDirectInvocation(
+				entry,
+				pathToFileURL(join(process.cwd(), "scripts", "other.mjs")).href,
+			),
+		).toBe(false);
+	});
 });

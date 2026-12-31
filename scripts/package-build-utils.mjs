@@ -30,9 +30,6 @@ export function writeTarball({ outDir, packageName, version, entries }) {
 	return tarballPath;
 }
 
-export function isDirectInvocation(entryPath) {
-	return (
-		!!entryPath &&
-		import.meta.url === pathToFileURL(resolve(entryPath)).href
-	);
+export function isDirectInvocation(entryPath, moduleUrl) {
+	return !!entryPath && moduleUrl === pathToFileURL(resolve(entryPath)).href;
 }
