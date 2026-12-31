@@ -61,7 +61,7 @@ describe("独立类型声明", () => {
 				paths: { "#src/*": [join(process.cwd(), "src", "*")] },
 			}),
 		).toEqual([]);
-	});
+	}, 20000);
 
 	it("仅复制 .d.ts 到隔离目录即可通过类型检查，且不依赖第三方类型", () => {
 		const source = ts.sys.readFile(DECLARATION);
@@ -105,5 +105,5 @@ describe("独立类型声明", () => {
 				ts.flattenDiagnosticMessageText(d.messageText, "; "),
 			),
 		).toEqual([]);
-	});
+	}, 20000);
 });

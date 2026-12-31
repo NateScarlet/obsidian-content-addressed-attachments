@@ -54,6 +54,10 @@ jobs:
               if: ${{needs.release-please.outputs.release_created}}
               run: |
                   node scripts/build-api-types-package.mjs ${{ needs.release-please.outputs.tag_name }}
+            - name: Build public API client package
+              if: ${{needs.release-please.outputs.release_created}}
+              run: |
+                  node scripts/build-api-client-package.mjs ${{ needs.release-please.outputs.tag_name }}
             - name: Stage preprocess release assets with prefix
               if: ${{needs.release-please.outputs.release_created}}
               run: |
@@ -75,4 +79,5 @@ jobs:
                       styles.css
                       types/content-addressed-attachments-api.d.ts
                       dist/api-types/*.tgz
+                      dist/api-client/*.tgz
                       dist/preprocess-scripts/release/*

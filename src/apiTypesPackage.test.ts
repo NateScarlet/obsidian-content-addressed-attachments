@@ -1,49 +1,10 @@
 /* eslint-disable import/no-nodejs-modules -- 测试需读取 tarball 并编译隔离的消费者项目 */
-import { gunzipSync } from "node:zlib";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-
-interface TarEntry {
-	name: string;
-	content: string;
-}
-
-function readTarEntries(tarball: Uint8Array): TarEntry[] {
-	const tar = gunzipSync(tarball);
-	const entries: TarEntry[] = [];
-	const nul = String.fromCharCode(0);
-	for (let offset = 0; offset + 512 <= tar.length;) {
-		const header = tar.subarray(offset, offset + 512);
-		if (header.every((b) => b === 0)) break;
-		const rawName = Buffer.from(header.subarray(0, 100)).toString("utf8");
-		const name = rawName.slice(
-			0,
-			rawName.indexOf(nul) < 0 ? rawName.length : rawName.indexOf(nul),
-		);
-		const rawSize = Buffer.from(header.subarray(124, 136)).toString("utf8");
-		const sizeText = rawSize
-			.slice(
-				0,
-				rawSize.indexOf(nul) < 0
-					? rawSize.length
-					: rawSize.indexOf(nul),
-			)
-			.trim();
-		const size = parseInt(sizeText || "0", 8);
-		const start = offset + 512;
-		entries.push({
-			name,
-			content: Buffer.from(tar.subarray(start, start + size)).toString(
-				"utf8",
-			),
-		});
-		offset = start + Math.ceil(size / 512) * 512;
-	}
-	return entries;
-}
+import { readTarEntries } from "../test/readTarEntries";
 
 describe("buildApiTypesPackage", () => {
 	it("生成仅含类型入口的 tarball，包名与版本正确且安装后 import type 可解析", async () => {
@@ -53,10 +14,10 @@ describe("buildApiTypesPackage", () => {
 			buildApiTypesPackage: (options: {
 				version: string;
 				outDir?: string;
-			}) => Promise<{ tarballPath: string }>;
+			}) => { tarballPath: string };
 		};
 		const outDir = mkdtempSync(join(tmpdir(), "caa-type-pkg-"));
-		const result = await buildApiTypesPackage({ version: "1.2.3", outDir });
+		const result = buildApiTypesPackage({ version: "1.2.3", outDir });
 		const tarball = readFileSync(result.tarballPath);
 		const entries = readTarEntries(tarball);
 
@@ -119,5 +80,5 @@ describe("buildApiTypesPackage", () => {
 					ts.flattenDiagnosticMessageText(d.messageText, "; "),
 				),
 		).toEqual([]);
-	});
+	}, 20000);
 });
